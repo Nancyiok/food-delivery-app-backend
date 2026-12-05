@@ -1,26 +1,71 @@
-import { Injectable } from '@nestjs/common';
-import { CreateCategoryDto } from './dto/create-category.dto.js';
-import { UpdateCategoryDto } from './dto/update-category.dto.js';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { CategoryDto } from './dto/category.dto.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { returnCategoryObject } from './return-category-object.js';
+import { generateSlug } from '../utils/generate-slug.js';
 
 @Injectable()
 export class CategoryService {
-  create(createCategoryDto: CreateCategoryDto) {
-    return 'This action adds a new category';
+  constructor(private prisma: PrismaService) {}
+
+  async getAll() {
+    return this.prisma.category.findMany({
+      select: returnCategoryObject,
+    });
   }
 
-  findAll() {
-    return `This action returns all category`;
+  async getById(id: string) {
+    const category = await this.prisma.category.findUnique({
+      where: { id },
+      select: returnCategoryObject,
+    });
+
+    if (!category) {
+      throw new NotFoundException('Category not found');
+    }
+    return category;
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} category`;
+  async bySlug(slug: string) {
+    const category = await this.prisma.category.findUnique({
+      where: { slug },
+      select: returnCategoryObject,
+    });
+
+    if (!category) {
+      throw new NotFoundException('Category not found');
+    }
+    return category;
   }
 
-  update(id: number, updateCategoryDto: UpdateCategoryDto) {
-    return `This action updates a #${id} category`;
+  async create(dto: CategoryDto) {
+    return this.prisma.category.create({
+      data: {
+        name: dto.name,
+        slug: generateSlug(dto.name),
+        image: dto.image,
+      },
+    });
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} category`;
+  async update(id: string, dto: CategoryDto) {
+    await this.getById(id);
+
+    return this.prisma.category.update({
+      where: { id },
+      data: {
+        name: dto.name,
+        slug: generateSlug(dto.name),
+        image: dto.image,
+      },
+    });
+  }
+
+  async delete(id: string) {
+    await this.getById(id);
+
+    return this.prisma.category.delete({
+      where: { id },
+    });
   }
 }

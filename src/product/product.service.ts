@@ -1,26 +1,98 @@
-import { Injectable } from '@nestjs/common';
-import { CreateProductDto } from './dto/create-product.dto.js';
-import { UpdateProductDto } from './dto/update-product.dto.js';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { ProductDto } from './dto/product.dto.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { generateSlug } from '../utils/generate-slug.js';
+import { returnProductObject } from './return-product-object.js';
+import { CategoryService } from '../category/category.service.js';
 
 @Injectable()
 export class ProductService {
-  create(createProductDto: CreateProductDto) {
-    return 'This action adds a new product';
+  constructor(
+    private prisma: PrismaService,
+    private categoryService: CategoryService,
+  ) {}
+
+  async getById(id: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      select: returnProductObject,
+    });
+
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+    return product;
   }
 
-  findAll() {
-    return `This action returns all product`;
+  async bySlug(slug: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { slug },
+      select: returnProductObject,
+    });
+
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+    return product;
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} product`;
+  async byCategory(categorySlug: string) {
+    const products = await this.prisma.product.findMany({
+      where: {
+        category: {
+          slug: categorySlug,
+        },
+      },
+      select: returnProductObject,
+    });
+
+    if (!products.length) throw new NotFoundException('Products not found');
+
+    return products;
   }
 
-  update(id: number, updateProductDto: UpdateProductDto) {
-    return `This action updates a #${id} product`;
+  async create(dto: ProductDto) {
+    return this.prisma.product.create({
+      data: {
+        name: dto.name,
+        slug: generateSlug(dto.name),
+        image: dto.image,
+        description: dto.description,
+        price: dto.price,
+      },
+    });
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} product`;
+  async update(id: string, dto: ProductDto) {
+    const { name, description, price, categoryId, image } = dto;
+
+    await this.getById(id);
+    await this.categoryService.getById(categoryId);
+
+    return this.prisma.product.update({
+      where: {
+        id,
+      },
+      data: {
+        name,
+        description,
+        price,
+        image,
+        slug: generateSlug(name),
+        category: {
+          connect: {
+            id: categoryId,
+          },
+        },
+      },
+    });
+  }
+
+  async delete(id: string) {
+    await this.getById(id);
+
+    return this.prisma.product.delete({
+      where: { id },
+    });
   }
 }

@@ -1,10 +1,16 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthDto } from './dto/auth.dto.js';
 import { faker } from '@faker-js/faker';
 import { hash } from 'argon2';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../generated/prisma/client.js';
+import { verify } from 'argon2';
 
 @Injectable()
 export class AuthService {
@@ -33,10 +39,10 @@ export class AuthService {
     });
 
     const tokens = await this.issueTokens(user.id);
-    const processedUser = this.returnUserFields(user)
+    const processedUser = this.returnUserFields(user);
     return {
       user: processedUser,
-      ...tokens
+      ...tokens,
     };
   }
 
@@ -66,4 +72,55 @@ export class AuthService {
     };
   }
 
+  async getNewTokens(refreshToken: string) {
+    const result = await this.jwt.verifyAsync(refreshToken);
+    if (!result) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+    const user = await this.prisma.user.findUnique({
+      where: {
+        id: result.id,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const tokens = await this.issueTokens(result.id);
+    const processedUser = this.returnUserFields(user);
+    return {
+      user: processedUser,
+      ...tokens,
+    };
+  }
+
+  async login(dto: AuthDto) {
+    const user = await this.validateUser(dto);
+    const tokens = await this.issueTokens(user.id);
+    const processedUser = this.returnUserFields(user);
+    return {
+      user: processedUser,
+      ...tokens,
+    };
+  }
+
+  private async validateUser(dto: AuthDto) {
+    const user = await this.prisma.user.findUnique({
+      where: {
+        email: dto.email,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const isValid = await verify(user.password, dto.password);
+    if (!isValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    return user;
+  }
 }

@@ -1,26 +1,61 @@
-import { Injectable } from '@nestjs/common';
-import { CreateUserDto } from './dto/create-user.dto.js';
-import { UpdateUserDto } from './dto/update-user.dto.js';
-
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { returnUserObject } from './return-user-object.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { Prisma } from '../generated/prisma/client.js';
 @Injectable()
 export class UserService {
-  create(createUserDto: CreateUserDto) {
-    return 'This action adds a new user';
+  constructor(private prisma: PrismaService) {}
+  async getById(id: string, selectObject: Prisma.UserSelect = {}) {
+    const user = await this.prisma.user.findUnique({
+      where: {
+        id,
+      },
+      select: {
+        ...returnUserObject,
+        favorites: {
+          select: {
+            id: true,
+            name: true,
+            price: true,
+            image: true,
+            slug: true,
+            category: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+        ...selectObject,
+      },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user;
   }
 
-  findAll() {
-    return `This action returns all user`;
-  }
+  async toggleFavorite(userId: string, productId: string) {
+    const user = await this.getById(userId);
 
-  findOne(id: number) {
-    return `This action returns a #${id} user`;
-  }
+    if (!user) throw new NotFoundException('User not found!');
 
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
-  }
+    const isExists = user.favorites.some((product) => product.id === productId);
 
-  remove(id: number) {
-    return `This action removes a #${id} user`;
+    await this.prisma.user.update({
+      where: {
+        id: user.id,
+      },
+      data: {
+        favorites: {
+          [isExists ? 'disconnect' : 'connect']: {
+            id: productId,
+          },
+        },
+      },
+    });
+
+    return { message: 'Success' };
   }
 }

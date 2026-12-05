@@ -21,4 +21,6 @@ model User {
   name String @unique
   avatarPath String @default("") @map("avatar_path")
   phone String @default("")
+
+  @@map("user")
 }

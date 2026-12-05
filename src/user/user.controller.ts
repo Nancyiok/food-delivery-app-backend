@@ -12,7 +12,7 @@ import { CurrentUser } from '../auth/decorators/user.decrator.js';
 import { Auth } from '../auth/decorators/auth.decorators.js';
 import { HttpCode } from '@nestjs/common';
 
-@Controller('user')
+@Controller('users')
 export class UserController {
   constructor(private readonly userService: UserService) {}
 

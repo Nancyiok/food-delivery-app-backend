@@ -31,7 +31,6 @@ export class AuthController {
 
   @HttpCode(200)
   @Post('login/access-token')
-  @Auth()
   getNewTokens(@Body() dto: RefreshTokenDto) {
     return this.authService.getNewTokens(dto.refreshToken);
   }

@@ -73,8 +73,10 @@ export class AuthService {
   }
 
   async getNewTokens(refreshToken: string) {
-    const result = await this.jwt.verifyAsync(refreshToken);
-    if (!result) {
+    let result;
+    try {
+      result = await this.jwt.verifyAsync(refreshToken);
+    } catch {
       throw new UnauthorizedException('Invalid refresh token');
     }
     const user = await this.prisma.user.findUnique({

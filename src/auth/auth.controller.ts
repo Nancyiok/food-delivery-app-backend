@@ -11,6 +11,7 @@ import { AuthService } from './auth.service.js';
 import { AuthDto } from './dto/auth.dto.js';
 import { HttpCode, UsePipes, ValidationPipe } from '@nestjs/common';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
+import { Auth } from './decorators/auth.decorators.js';
 
 @Controller('auth')
 export class AuthController {
@@ -33,6 +34,7 @@ export class AuthController {
   @UsePipes(new ValidationPipe())
   @HttpCode(200)
   @Post('login/access-token')
+  @Auth()
   getNewTokens(@Body() dto: RefreshTokenDto) {
     return this.authService.getNewTokens(dto.refreshToken);
   }

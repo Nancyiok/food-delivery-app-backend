@@ -1,13 +1,35 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service.js';
-import { AuthDto } from './dto/auth.dto.js';
+import { BadRequestException, Injectable } from '@nestjs/common'
+import { PrismaService } from '../prisma/prisma.service.js'
+import { AuthDto } from './dto/auth.dto.js'
+import { faker } from '@faker-js/faker'
+import { hash } from 'argon2'
+import { JwtService } from '@nestjs/jwt'
 
 @Injectable()
 export class AuthService {
-  constructor(private prisma: PrismaService) {
+	constructor(
+		private prisma: PrismaService,
+		private jwt: JwtService
+	) {}
+	async register(dto: AuthDto) {
+		const oldUser = await this.prisma.user.findUnique({
+			where: {
+				email: dto.email
+			}
+		})
 
-  }
-  async register(dto: AuthDto) {
-    return 'This action adds a new auth';
-  }
+		if (oldUser) {
+			throw new BadRequestException('User already exists')
+		}
+		const user = await this.prisma.user.create({
+			data: {
+				email: dto.email,
+				name: faker.person.firstName(),
+				avatarPath: faker.image.avatar(),
+				password: await hash(dto.password),
+				phone: faker.phone.number()
+			}
+		})
+		return user
+	}
 }

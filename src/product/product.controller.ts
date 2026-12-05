@@ -1,34 +1,51 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, Query } from '@nestjs/common';
 import { ProductService } from './product.service.js';
-import { CreateProductDto } from './dto/product.dto.js';
-import { UpdateProductDto } from './dto/update-product.dto.js';
+import { HttpCode } from '@nestjs/common';
+import { ProductDto } from './dto/product.dto.js';
+import { Auth } from '../auth/decorators/auth.decorators.js';
 
 @Controller('product')
 export class ProductController {
   constructor(private readonly productService: ProductService) {}
 
-  @Post()
-  create(@Body() createProductDto: CreateProductDto) {
-    return this.productService.create(createProductDto);
-  }
-
   @Get()
-  findAll() {
-    return this.productService.findAll();
+  async getAll(@Query('searchTerm') searchTerm?: string) {
+    return this.productService.getAll(searchTerm);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.productService.findOne(+id);
+  @Get('by-id/:id')
+  async getById(@Param('id') id: string) {
+    return this.productService.getById(id);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateProductDto: UpdateProductDto) {
-    return this.productService.update(+id, updateProductDto);
+  @Get('by-slug/:slug')
+  async getBySlug(@Param('slug') slug: string) {
+    return this.productService.bySlug(slug);
   }
 
+  @Get('by-category/:categorySlug')
+  async getByCategory(@Param('categorySlug') categorySlug: string) {
+    return this.productService.byCategory(categorySlug);
+  }
+
+  @Auth()
+  @HttpCode(200)
+  @Post()
+  async create(@Body() dto: ProductDto) {
+    return this.productService.create(dto);
+  }
+
+  @Auth()
+  @HttpCode(200)
+  @Put(':id')
+  async update(@Param('id') id: string, @Body() dto: ProductDto) {
+    return this.productService.update(id, dto);
+  }
+
+  @Auth()
+  @HttpCode(204)
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.productService.remove(+id);
+  async delete(@Param('id') id: string) {
+    return this.productService.delete(id);
   }
 }

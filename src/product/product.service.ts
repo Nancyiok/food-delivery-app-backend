@@ -12,6 +12,38 @@ export class ProductService {
     private categoryService: CategoryService,
   ) {}
 
+  async getAll(searchTerm?: string) {
+    if (searchTerm) return this.search(searchTerm);
+    return this.prisma.product.findMany({
+      select: returnProductObject,
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+  }
+
+  async search(searchTerm: string) {
+    return this.prisma.product.findMany({
+      where: {
+        OR: [
+          {
+            name: {
+              contains: searchTerm,
+              mode: 'insensitive',
+            },
+          },
+          {
+            description: {
+              contains: searchTerm,
+              mode: 'insensitive',
+            },
+          },
+        ],
+      },
+      select: returnProductObject,
+    });
+  }
+
   async getById(id: string) {
     const product = await this.prisma.product.findUnique({
       where: { id },
@@ -52,6 +84,8 @@ export class ProductService {
   }
 
   async create(dto: ProductDto) {
+    await this.categoryService.getById(dto.categoryId);
+
     return this.prisma.product.create({
       data: {
         name: dto.name,
@@ -59,6 +93,7 @@ export class ProductService {
         image: dto.image,
         description: dto.description,
         price: dto.price,
+        categoryId: dto.categoryId,
       },
     });
   }

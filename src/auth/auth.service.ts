@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthDto } from './dto/auth.dto.js';
+import { RegisterDto } from './dto/register.dto.js';
 import { faker } from '@faker-js/faker';
 import { hash } from 'argon2';
 import { JwtService } from '@nestjs/jwt';
@@ -18,7 +19,7 @@ export class AuthService {
     private prisma: PrismaService,
     private jwt: JwtService,
   ) {}
-  async register(dto: AuthDto) {
+  async register(dto: RegisterDto) {
     const oldUser = await this.prisma.user.findUnique({
       where: {
         email: dto.email,
@@ -31,7 +32,7 @@ export class AuthService {
     const user = await this.prisma.user.create({
       data: {
         email: dto.email,
-        name: faker.person.firstName(),
+        name: dto.name,
         avatarPath: faker.image.avatar(),
         password: await hash(dto.password),
         phone: faker.phone.number(),

@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { AuthDto } from './dto/auth.dto.js';
+import { RegisterDto } from './dto/register.dto.js';
 import { HttpCode } from '@nestjs/common';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
 import { Auth } from './decorators/auth.decorators.js';
@@ -19,7 +20,7 @@ export class AuthController {
 
   @HttpCode(200)
   @Post('register')
-  register(@Body() dto: AuthDto) {
+  register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 

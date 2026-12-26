@@ -10,10 +10,19 @@ Orders aren't finished yet. There is a table for them, but no endpoints.
 
 ## Tech stack
 
-- TypeScript, Node.js, NestJS
-- PostgreSQL with Prisma
-- JWT and Passport for authentication
-- Oxlint and Prettier
+<table>
+  <tr>
+    <td align="center" width="90"><img src="https://skillicons.dev/icons?i=ts" width="48" height="48" alt="TypeScript" /><br /><sub><b>TypeScript</b></sub></td>
+    <td align="center" width="90"><img src="https://skillicons.dev/icons?i=nodejs" width="48" height="48" alt="Node.js" /><br /><sub><b>Node.js</b></sub></td>
+    <td align="center" width="90"><img src="https://skillicons.dev/icons?i=nestjs" width="48" height="48" alt="NestJS" /><br /><sub><b>NestJS</b></sub></td>
+    <td align="center" width="90"><img src="https://skillicons.dev/icons?i=prisma" width="48" height="48" alt="Prisma" /><br /><sub><b>Prisma</b></sub></td>
+    <td align="center" width="90"><img src="https://skillicons.dev/icons?i=postgres" width="48" height="48" alt="PostgreSQL" /><br /><sub><b>PostgreSQL</b></sub></td>
+    <td align="center" width="90"><img src="https://cdn.simpleicons.org/jsonwebtokens/D63AFF" width="48" height="48" alt="JWT" /><br /><sub><b>JWT</b></sub></td>
+    <td align="center" width="90"><img src="https://cdn.simpleicons.org/passport/34E27A" width="48" height="48" alt="Passport" /><br /><sub><b>Passport</b></sub></td>
+    <td align="center" width="90"><img src="https://cdn.simpleicons.org/oxc/00B8B0" width="48" height="48" alt="Oxlint" /><br /><sub><b>Oxlint</b></sub></td>
+    <td align="center" width="90"><img src="https://cdn.simpleicons.org/prettier/F7B93E" width="48" height="48" alt="Prettier" /><br /><sub><b>Prettier</b></sub></td>
+  </tr>
+</table>
 
 ## How to run it
 

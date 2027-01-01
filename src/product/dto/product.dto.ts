@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { IsNumber, IsString } from 'class-validator';
+import { CategoryResponse } from '../../category/dto/category.dto.js';
 
 export class ProductDto {
   @ApiProperty({ example: 'Latte' })
@@ -21,4 +22,43 @@ export class ProductDto {
   @ApiProperty({ example: 5, description: 'Price in USD' })
   @IsNumber()
   price: number;
+}
+
+export class ProductResponse {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ example: 'Latte' })
+  name: string;
+
+  @ApiProperty({ example: 'Espresso with steamed milk' })
+  description: string;
+
+  @ApiProperty({ example: 5, description: 'Price in USD' })
+  price: number;
+
+  @ApiProperty()
+  createdAt: Date;
+
+  @ApiProperty({ example: 'latte' })
+  slug: string;
+
+  @ApiProperty({ example: '/uploads/products/latte.png' })
+  image: string;
+
+  @ApiProperty({ type: CategoryResponse, nullable: true })
+  category: CategoryResponse | null;
+}
+
+export class SavedProductResponse extends OmitType(ProductResponse, [
+  'category',
+] as const) {
+  @ApiProperty()
+  updatedAt: Date;
+
+  @ApiProperty({ type: String, nullable: true })
+  categoryId: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  userId: string | null;
 }

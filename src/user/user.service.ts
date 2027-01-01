@@ -1,35 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { returnUserObject } from './return-user-object.js';
 import { USER_ERRORS } from '../constants/error-messages.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { Prisma } from '../generated/prisma/client.js';
+import { returnUserObject } from '../prisma/return-objects.js';
+
 @Injectable()
 export class UserService {
   constructor(private prisma: PrismaService) {}
-  async getById(id: string, selectObject: Prisma.UserSelect = {}) {
+
+  async getById(id: string) {
     const user = await this.prisma.user.findUnique({
-      where: {
-        id,
-      },
-      select: {
-        ...returnUserObject,
-        favorites: {
-          select: {
-            id: true,
-            name: true,
-            price: true,
-            image: true,
-            slug: true,
-            category: {
-              select: {
-                name: true,
-              },
-            },
-          },
-        },
-        ...selectObject,
-      },
+      where: { id },
+      select: returnUserObject,
     });
+
     if (!user) {
       throw new NotFoundException(USER_ERRORS.NOT_FOUND);
     }
@@ -39,20 +22,15 @@ export class UserService {
 
   async toggleFavorite(userId: string, productId: string) {
     const user = await this.getById(userId);
-
-    if (!user) throw new NotFoundException(USER_ERRORS.NOT_FOUND);
-
-    const isExists = user.favorites.some((product) => product.id === productId);
+    const isFavorite = user.favorites.some(
+      (product) => product.id === productId,
+    );
 
     await this.prisma.user.update({
-      where: {
-        id: user.id,
-      },
+      where: { id: user.id },
       data: {
         favorites: {
-          [isExists ? 'disconnect' : 'connect']: {
-            id: productId,
-          },
+          [isFavorite ? 'disconnect' : 'connect']: { id: productId },
         },
       },
     });

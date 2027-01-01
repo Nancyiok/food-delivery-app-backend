@@ -1,18 +1,11 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Patch,
-  Param,
-  Delete,
-} from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
-import { AuthDto } from './dto/auth.dto.js';
-import { RegisterDto } from './dto/register.dto.js';
-import { HttpCode, HttpStatus } from '@nestjs/common';
-import { RefreshTokenDto } from './dto/refresh-token.dto.js';
-import { Auth } from './decorators/auth.decorators.js';
+import {
+  AuthDto,
+  AuthResponse,
+  RefreshTokenDto,
+  RegisterDto,
+} from './dto/auth.dto.js';
 import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
@@ -25,7 +18,6 @@ import {
   AUTH_ERRORS,
   USER_ERRORS,
 } from '../constants/error-messages.constants.js';
-import { AuthResponse } from './dto/auth-response.dto.js';
 
 @ApiTags('Auth')
 @Controller('auth')

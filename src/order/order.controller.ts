@@ -6,9 +6,7 @@ import {
   HttpStatus,
   Post,
 } from '@nestjs/common';
-import { Auth } from '../auth/decorators/auth.decorators.js';
-import { CurrentUser } from '../auth/decorators/user.decrator.js';
-import { OrderDto } from './dto/order.dto.js';
+import { Auth, CurrentUser } from '../auth/auth.decorators.js';
 import { OrderService } from './order.service.js';
 import {
   ApiBadRequestResponse,
@@ -17,7 +15,11 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ORDER_ERRORS } from '../constants/error-messages.constants.js';
-import { OrderResponse, PlaceOrderResponse } from './dto/order-response.dto.js';
+import {
+  OrderDto,
+  OrderResponse,
+  PlaceOrderResponse,
+} from './dto/order.dto.js';
 
 @ApiTags('Order')
 @Controller('orders')

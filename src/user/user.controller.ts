@@ -1,21 +1,15 @@
 import {
   Controller,
   Get,
-  Post,
-  Body,
-  Patch,
+  HttpCode,
+  HttpStatus,
   Param,
-  Delete,
+  Patch,
 } from '@nestjs/common';
 import { UserService } from './user.service.js';
-import { CurrentUser } from '../auth/decorators/user.decrator.js';
-import { Auth } from '../auth/decorators/auth.decorators.js';
-import { HttpCode, HttpStatus } from '@nestjs/common';
+import { Auth, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import {
-  ToggleFavoriteResponse,
-  UserProfileResponse,
-} from './dto/user-response.dto.js';
+import { ToggleFavoriteResponse, UserProfileResponse } from './dto/user.dto.js';
 
 @ApiTags('User')
 @Controller('users')

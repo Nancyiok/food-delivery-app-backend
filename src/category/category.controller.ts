@@ -1,16 +1,16 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Param,
-  Put,
+  Controller,
   Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
 } from '@nestjs/common';
 import { CategoryService } from './category.service.js';
-import { HttpCode, HttpStatus } from '@nestjs/common';
-import { CategoryDto } from './dto/category.dto.js';
-import { Auth } from '../auth/decorators/auth.decorators.js';
+import { Auth } from '../auth/auth.decorators.js';
 import {
   ApiBadRequestResponse,
   ApiNoContentResponse,
@@ -21,9 +21,10 @@ import {
 } from '@nestjs/swagger';
 import { CATEGORY_ERRORS } from '../constants/error-messages.constants.js';
 import {
+  CategoryDto,
   CategoryResponse,
   SavedCategoryResponse,
-} from './dto/category-response.dto.js';
+} from './dto/category.dto.js';
 
 @ApiTags('Category')
 @Controller('category')
@@ -50,7 +51,7 @@ export class CategoryController {
   @ApiNotFoundResponse({ description: CATEGORY_ERRORS.NOT_FOUND })
   @Get('by-slug/:slug')
   async getBySlug(@Param('slug') slug: string) {
-    return this.categoryService.bySlug(slug);
+    return this.categoryService.getBySlug(slug);
   }
 
   @ApiOperation({ summary: 'Create a category' })

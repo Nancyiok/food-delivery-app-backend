@@ -1,88 +1,77 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
+import { ORDER_ERRORS } from '../constants/error-messages.constants.js';
 import {
   CENTS_IN_DOLLAR,
   MIN_ORDER_TOTAL_USD,
 } from '../constants/order.constants.js';
-import { ORDER_ERRORS } from '../constants/error-messages.constants.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { returnProductObject } from '../product/return-product-object.js';
-import { OrderDto } from './dto/order.dto.js';
-import { BadRequestException } from '@nestjs/common';
+import { includeOrderItems } from '../prisma/return-objects.js';
+import { OrderDto, OrderItemDto } from './dto/order.dto.js';
 
 @Injectable()
 export class OrderService {
   private stripe: Stripe;
-  constructor(private prisma: PrismaService) {
-    this.stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? '');
+
+  constructor(
+    private prisma: PrismaService,
+    configService: ConfigService,
+  ) {
+    this.stripe = new Stripe(
+      configService.getOrThrow<string>('STRIPE_SECRET_KEY'),
+    );
   }
 
   async getAll() {
-    return this.prisma.order.findMany({
-      orderBy: {
-        createdAt: 'desc',
-      },
-      include: {
-        items: {
-          include: {
-            product: {
-              select: returnProductObject,
-            },
-          },
-        },
-      },
-    });
+    return this.findOrders();
   }
 
   async getByUserId(userId: string) {
-    return this.prisma.order.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
-      include: {
-        items: {
-          include: {
-            product: {
-              select: returnProductObject,
-            },
-          },
-        },
-      },
-    });
+    return this.findOrders({ userId });
   }
 
   async placeOrder(dto: OrderDto, userId: string) {
-    const total = dto.items.reduce(
-      (acc, item) => acc + item.price * item.quantity,
-      0,
-    );
+    const total = this.calculateTotal(dto.items);
 
     if (total < MIN_ORDER_TOTAL_USD) {
       throw new BadRequestException(ORDER_ERRORS.TOTAL_TOO_SMALL);
     }
 
-    const order = await this.prisma.order.create({
+    await this.prisma.order.create({
       data: {
-        items: {
-          create: dto.items,
-        },
+        items: { create: dto.items },
         total,
-        user: {
-          connect: { id: userId },
-        },
+        user: { connect: { id: userId } },
       },
     });
 
-    const totalInCents = Math.round(total * CENTS_IN_DOLLAR);
+    const clientSecret = await this.createPayment(total, userId);
 
+    return { clientSecret };
+  }
+
+  private async findOrders(where?: Prisma.OrderWhereInput) {
+    return this.prisma.order.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: includeOrderItems,
+    });
+  }
+
+  private calculateTotal(items: OrderItemDto[]) {
+    return items.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  }
+
+  private async createPayment(total: number, userId: string) {
     const paymentIntent = await this.stripe.paymentIntents.create({
-      amount: totalInCents,
+      amount: Math.round(total * CENTS_IN_DOLLAR),
       currency: 'usd',
-      automatic_payment_methods: {
-        enabled: true,
-      },
-      description: `Order by userId ${order.userId}`,
+      automatic_payment_methods: { enabled: true },
+      description: `Order by userId ${userId}`,
     });
 
-    return { clientSecret: paymentIntent.client_secret };
+    return paymentIntent.client_secret;
   }
 }

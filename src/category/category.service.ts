@@ -1,9 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { CategoryDto } from './dto/category.dto.js';
 import { CATEGORY_ERRORS } from '../constants/error-messages.constants.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { returnCategoryObject } from './return-category-object.js';
+import { returnCategoryObject } from '../prisma/return-objects.js';
 import { generateSlug } from '../utils/generate-slug.js';
+import { CategoryDto } from './dto/category.dto.js';
 
 @Injectable()
 export class CategoryService {
@@ -16,36 +17,16 @@ export class CategoryService {
   }
 
   async getById(id: string) {
-    const category = await this.prisma.category.findUnique({
-      where: { id },
-      select: returnCategoryObject,
-    });
-
-    if (!category) {
-      throw new NotFoundException(CATEGORY_ERRORS.NOT_FOUND);
-    }
-    return category;
+    return this.findOne({ id });
   }
 
-  async bySlug(slug: string) {
-    const category = await this.prisma.category.findUnique({
-      where: { slug },
-      select: returnCategoryObject,
-    });
-
-    if (!category) {
-      throw new NotFoundException(CATEGORY_ERRORS.NOT_FOUND);
-    }
-    return category;
+  async getBySlug(slug: string) {
+    return this.findOne({ slug });
   }
 
   async create(dto: CategoryDto) {
     return this.prisma.category.create({
-      data: {
-        name: dto.name,
-        slug: generateSlug(dto.name),
-        image: dto.image,
-      },
+      data: this.toCategoryData(dto),
     });
   }
 
@@ -54,11 +35,7 @@ export class CategoryService {
 
     return this.prisma.category.update({
       where: { id },
-      data: {
-        name: dto.name,
-        slug: generateSlug(dto.name),
-        image: dto.image,
-      },
+      data: this.toCategoryData(dto),
     });
   }
 
@@ -68,5 +45,22 @@ export class CategoryService {
     return this.prisma.category.delete({
       where: { id },
     });
+  }
+
+  private async findOne(where: Prisma.CategoryWhereUniqueInput) {
+    const category = await this.prisma.category.findUnique({
+      where,
+      select: returnCategoryObject,
+    });
+
+    if (!category) {
+      throw new NotFoundException(CATEGORY_ERRORS.NOT_FOUND);
+    }
+
+    return category;
+  }
+
+  private toCategoryData({ name, image }: CategoryDto) {
+    return { name, slug: generateSlug(name), image };
   }
 }

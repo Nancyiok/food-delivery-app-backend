@@ -1,17 +1,17 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Param,
-  Put,
+  Controller,
   Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ProductService } from './product.service.js';
-import { HttpCode, HttpStatus } from '@nestjs/common';
-import { ProductDto } from './dto/product.dto.js';
-import { Auth } from '../auth/decorators/auth.decorators.js';
+import { Auth } from '../auth/auth.decorators.js';
 import {
   ApiBadRequestResponse,
   ApiNoContentResponse,
@@ -26,9 +26,10 @@ import {
   PRODUCT_ERRORS,
 } from '../constants/error-messages.constants.js';
 import {
+  ProductDto,
   ProductResponse,
   SavedProductResponse,
-} from './dto/product-response.dto.js';
+} from './dto/product.dto.js';
 
 @ApiTags('Product')
 @Controller('product')
@@ -58,7 +59,7 @@ export class ProductController {
   @ApiNotFoundResponse({ description: PRODUCT_ERRORS.NOT_FOUND })
   @Get('by-slug/:slug')
   async getBySlug(@Param('slug') slug: string) {
-    return this.productService.bySlug(slug);
+    return this.productService.getBySlug(slug);
   }
 
   @ApiOperation({ summary: 'Get products of a category' })
@@ -66,7 +67,7 @@ export class ProductController {
   @ApiNotFoundResponse({ description: PRODUCT_ERRORS.LIST_NOT_FOUND })
   @Get('by-category/:categorySlug')
   async getByCategory(@Param('categorySlug') categorySlug: string) {
-    return this.productService.byCategory(categorySlug);
+    return this.productService.getByCategory(categorySlug);
   }
 
   @ApiOperation({ summary: 'Create a product' })

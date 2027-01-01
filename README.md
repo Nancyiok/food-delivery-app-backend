@@ -6,8 +6,6 @@
 
 API, database and product images for my food delivery app. The mobile app is written in React Native (Expo) and lives in a separate project.
 
-Orders aren't finished yet. There is a table for them, but no endpoints.
-
 ## Tech stack
 
 <table>
@@ -19,10 +17,12 @@ Orders aren't finished yet. There is a table for them, but no endpoints.
     <td align="center" width="90"><img src="https://skillicons.dev/icons?i=postgres" width="48" height="48" alt="PostgreSQL" /><br /><sub><b>PostgreSQL</b></sub></td>
     <td align="center" width="90"><img src="https://cdn.simpleicons.org/jsonwebtokens/D63AFF" width="48" height="48" alt="JWT" /><br /><sub><b>JWT</b></sub></td>
     <td align="center" width="90"><img src="https://cdn.simpleicons.org/passport/34E27A" width="48" height="48" alt="Passport" /><br /><sub><b>Passport</b></sub></td>
-    <td align="center" width="90"><img src="https://cdn.simpleicons.org/oxc/00B8B0" width="48" height="48" alt="Oxlint" /><br /><sub><b>Oxlint</b></sub></td>
-    <td align="center" width="90"><img src="https://cdn.simpleicons.org/prettier/F7B93E" width="48" height="48" alt="Prettier" /><br /><sub><b>Prettier</b></sub></td>
+    <td align="center" width="90"><img src="https://cdn.simpleicons.org/stripe/635BFF" width="48" height="48" alt="Stripe" /><br /><sub><b>Stripe</b></sub></td>
+    <td align="center" width="90"><img src="https://cdn.simpleicons.org/swagger/85EA2D" width="48" height="48" alt="Swagger" /><br /><sub><b>Swagger</b></sub></td>
   </tr>
 </table>
+
+Passwords are hashed with Argon2, and request data is checked with class-validator.
 
 ## How to run it
 
@@ -39,6 +39,7 @@ Create a `.env` file in the project root:
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/delivery-app?schema=public"
 JWT_SECRET="any long random string"
+STRIPE_SECRET_KEY="secret key from your Stripe dashboard"
 ```
 
 Then generate the Prisma client, create the tables and add the menu:
@@ -65,27 +66,6 @@ To add a product, put its picture into `uploads/products`, describe it in `prism
 
 ## API
 
-Every route starts with `/api`. Routes marked "yes" in the Auth column need an `Authorization: Bearer <accessToken>` header.
-
-| Method | Route                                 | Auth | Description                              |
-| ------ | ------------------------------------- | ---- | ---------------------------------------- |
-| POST   | `/auth/register`                      |      | Register (`email`, `password`, `name`)   |
-| POST   | `/auth/login`                         |      | Log in (`email`, `password`)             |
-| POST   | `/auth/login/access-token`            |      | Get new tokens (`refreshToken`)          |
-| GET    | `/users/profile`                      | yes  | Current user profile                     |
-| PATCH  | `/users/profile/favorites/:productId` | yes  | Add or remove a favorite product         |
-| GET    | `/category`                           |      | All categories                           |
-| GET    | `/category/by-id/:id`                 |      | Category by id                           |
-| GET    | `/category/by-slug/:slug`             |      | Category by slug                         |
-| POST   | `/category`                           | yes  | Create a category                        |
-| PUT    | `/category/:id`                       | yes  | Update a category                        |
-| DELETE | `/category/:id`                       | yes  | Delete a category                        |
-| GET    | `/product`                            |      | All products, search with `?searchTerm=` |
-| GET    | `/product/by-id/:id`                  |      | Product by id                            |
-| GET    | `/product/by-slug/:slug`              |      | Product by slug                          |
-| GET    | `/product/by-category/:categorySlug`  |      | Products of a category                   |
-| POST   | `/product`                            | yes  | Create a product                         |
-| PUT    | `/product/:id`                        | yes  | Update a product                         |
-| DELETE | `/product/:id`                        | yes  | Delete a product                         |
+All endpoints are described in Swagger at http://localhost:4200/api/docs. To call protected routes there, log in, click "Authorize" and paste the `accessToken`.
 
 Images are served without the `/api` prefix, for example `/uploads/products/latte.png`.

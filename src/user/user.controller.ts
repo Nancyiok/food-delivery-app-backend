@@ -10,7 +10,7 @@ import {
 import { UserService } from './user.service.js';
 import { CurrentUser } from '../auth/decorators/user.decrator.js';
 import { Auth } from '../auth/decorators/auth.decorators.js';
-import { HttpCode } from '@nestjs/common';
+import { HttpCode, HttpStatus } from '@nestjs/common';
 
 @Controller('users')
 export class UserController {
@@ -22,7 +22,7 @@ export class UserController {
     return this.userService.getById(id);
   }
 
-  @HttpCode(200)
+  @HttpCode(HttpStatus.OK)
   @Auth()
   @Patch('profile/favorites/:productId')
   async toggleFavorite(

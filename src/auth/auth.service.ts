@@ -4,6 +4,11 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import {
+  ACCESS_TOKEN_EXPIRES_IN,
+  REFRESH_TOKEN_EXPIRES_IN,
+} from '../constants/auth.constants.js';
+import { AUTH_ERRORS, USER_ERRORS } from '../constants/error-messages.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthDto } from './dto/auth.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -27,7 +32,7 @@ export class AuthService {
     });
 
     if (oldUser) {
-      throw new BadRequestException('User already exists');
+      throw new BadRequestException(AUTH_ERRORS.USER_ALREADY_EXISTS);
     }
     const user = await this.prisma.user.create({
       data: {
@@ -53,11 +58,11 @@ export class AuthService {
     };
 
     const accessToken = this.jwt.sign(data, {
-      expiresIn: '1h',
+      expiresIn: ACCESS_TOKEN_EXPIRES_IN,
     });
 
     const refreshToken = this.jwt.sign(data, {
-      expiresIn: '7d',
+      expiresIn: REFRESH_TOKEN_EXPIRES_IN,
     });
 
     return {
@@ -78,7 +83,7 @@ export class AuthService {
     try {
       result = await this.jwt.verifyAsync(refreshToken);
     } catch {
-      throw new UnauthorizedException('Invalid refresh token');
+      throw new UnauthorizedException(AUTH_ERRORS.INVALID_REFRESH_TOKEN);
     }
     const user = await this.prisma.user.findUnique({
       where: {
@@ -87,7 +92,7 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new UnauthorizedException('Invalid refresh token');
+      throw new UnauthorizedException(AUTH_ERRORS.INVALID_REFRESH_TOKEN);
     }
 
     const tokens = await this.issueTokens(result.id);
@@ -116,12 +121,12 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(USER_ERRORS.NOT_FOUND);
     }
 
     const isValid = await verify(user.password, dto.password);
     if (!isValid) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS);
     }
 
     return user;

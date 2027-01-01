@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ProductDto } from './dto/product.dto.js';
+import { PRODUCT_ERRORS } from '../constants/error-messages.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { generateSlug } from '../utils/generate-slug.js';
 import { returnProductObject } from './return-product-object.js';
@@ -51,7 +52,7 @@ export class ProductService {
     });
 
     if (!product) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundException(PRODUCT_ERRORS.NOT_FOUND);
     }
     return product;
   }
@@ -63,7 +64,7 @@ export class ProductService {
     });
 
     if (!product) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundException(PRODUCT_ERRORS.NOT_FOUND);
     }
     return product;
   }
@@ -78,7 +79,7 @@ export class ProductService {
       select: returnProductObject,
     });
 
-    if (!products.length) throw new NotFoundException('Products not found');
+    if (!products.length) throw new NotFoundException(PRODUCT_ERRORS.LIST_NOT_FOUND);
 
     return products;
   }

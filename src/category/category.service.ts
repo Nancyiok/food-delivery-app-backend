@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CategoryDto } from './dto/category.dto.js';
+import { CATEGORY_ERRORS } from '../constants/error-messages.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { returnCategoryObject } from './return-category-object.js';
 import { generateSlug } from '../utils/generate-slug.js';
@@ -21,7 +22,7 @@ export class CategoryService {
     });
 
     if (!category) {
-      throw new NotFoundException('Category not found');
+      throw new NotFoundException(CATEGORY_ERRORS.NOT_FOUND);
     }
     return category;
   }
@@ -33,7 +34,7 @@ export class CategoryService {
     });
 
     if (!category) {
-      throw new NotFoundException('Category not found');
+      throw new NotFoundException(CATEGORY_ERRORS.NOT_FOUND);
     }
     return category;
   }

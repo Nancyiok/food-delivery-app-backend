@@ -4,19 +4,22 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { faker } from '@faker-js/faker';
+import { hash, verify } from 'argon2';
 import {
   ACCESS_TOKEN_EXPIRES_IN,
   REFRESH_TOKEN_EXPIRES_IN,
 } from '../constants/auth.constants.js';
-import { AUTH_ERRORS, USER_ERRORS } from '../constants/error-messages.constants.js';
+import {
+  AUTH_ERRORS,
+  USER_ERRORS,
+} from '../constants/error-messages.constants.js';
+import type { User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { AuthDto } from './dto/auth.dto.js';
-import { RegisterDto } from './dto/register.dto.js';
-import { faker } from '@faker-js/faker';
-import { hash } from 'argon2';
-import { JwtService } from '@nestjs/jwt';
-import { User } from '../generated/prisma/client.js';
-import { verify } from 'argon2';
+import { userScopes } from '../prisma/scopes.js';
+import { AuthDto, AuthResponse, RegisterDto } from './dto/auth.dto.js';
+import type { JwtPayload } from './jwt.strategy.js';
 
 @Injectable()
 export class AuthService {
@@ -24,16 +27,16 @@ export class AuthService {
     private prisma: PrismaService,
     private jwt: JwtService,
   ) {}
+
   async register(dto: RegisterDto) {
-    const oldUser = await this.prisma.user.findUnique({
-      where: {
-        email: dto.email,
-      },
-    });
+    const oldUser = await this.prisma.user.findUnique(
+      userScopes.byEmail(dto.email),
+    );
 
     if (oldUser) {
       throw new BadRequestException(AUTH_ERRORS.USER_ALREADY_EXISTS);
     }
+
     const user = await this.prisma.user.create({
       data: {
         email: dto.email,
@@ -44,91 +47,66 @@ export class AuthService {
       },
     });
 
-    const tokens = await this.issueTokens(user.id);
-    const processedUser = this.returnUserFields(user);
-    return {
-      user: processedUser,
-      ...tokens,
-    };
+    return this.buildAuthResponse(user);
   }
 
-  private async issueTokens(userId: string) {
-    const data = {
-      id: userId,
-    };
+  async login(dto: AuthDto) {
+    const user = await this.validateUser(dto);
 
-    const accessToken = this.jwt.sign(data, {
-      expiresIn: ACCESS_TOKEN_EXPIRES_IN,
-    });
-
-    const refreshToken = this.jwt.sign(data, {
-      expiresIn: REFRESH_TOKEN_EXPIRES_IN,
-    });
-
-    return {
-      accessToken,
-      refreshToken,
-    };
-  }
-
-  private returnUserFields(user: User) {
-    return {
-      id: user.id,
-      email: user.email,
-    };
+    return this.buildAuthResponse(user);
   }
 
   async getNewTokens(refreshToken: string) {
-    let result;
-    try {
-      result = await this.jwt.verifyAsync(refreshToken);
-    } catch {
-      throw new UnauthorizedException(AUTH_ERRORS.INVALID_REFRESH_TOKEN);
-    }
-    const user = await this.prisma.user.findUnique({
-      where: {
-        id: result.id,
-      },
-    });
+    const { id } = await this.verifyRefreshToken(refreshToken);
+    const user = await this.prisma.user.findUnique(userScopes.byId(id));
 
     if (!user) {
       throw new UnauthorizedException(AUTH_ERRORS.INVALID_REFRESH_TOKEN);
     }
 
-    const tokens = await this.issueTokens(result.id);
-    const processedUser = this.returnUserFields(user);
-    return {
-      user: processedUser,
-      ...tokens,
-    };
-  }
-
-  async login(dto: AuthDto) {
-    const user = await this.validateUser(dto);
-    const tokens = await this.issueTokens(user.id);
-    const processedUser = this.returnUserFields(user);
-    return {
-      user: processedUser,
-      ...tokens,
-    };
+    return this.buildAuthResponse(user);
   }
 
   private async validateUser(dto: AuthDto) {
-    const user = await this.prisma.user.findUnique({
-      where: {
-        email: dto.email,
-      },
-    });
+    const user = await this.prisma.user.findUnique(
+      userScopes.byEmail(dto.email),
+    );
 
     if (!user) {
       throw new NotFoundException(USER_ERRORS.NOT_FOUND);
     }
 
     const isValid = await verify(user.password, dto.password);
+
     if (!isValid) {
       throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS);
     }
 
     return user;
+  }
+
+  private async verifyRefreshToken(refreshToken: string) {
+    try {
+      return await this.jwt.verifyAsync<JwtPayload>(refreshToken);
+    } catch {
+      throw new UnauthorizedException(AUTH_ERRORS.INVALID_REFRESH_TOKEN);
+    }
+  }
+
+  private buildAuthResponse(user: User) {
+    return new AuthResponse(user, this.issueTokens(user.id));
+  }
+
+  private issueTokens(userId: string) {
+    const payload: JwtPayload = { id: userId };
+
+    return {
+      accessToken: this.jwt.sign(payload, {
+        expiresIn: ACCESS_TOKEN_EXPIRES_IN,
+      }),
+      refreshToken: this.jwt.sign(payload, {
+        expiresIn: REFRESH_TOKEN_EXPIRES_IN,
+      }),
+    };
   }
 }

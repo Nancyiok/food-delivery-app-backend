@@ -1,51 +1,30 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { CategoryDto } from './dto/category.dto.js';
 import { CATEGORY_ERRORS } from '../constants/error-messages.constants.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { returnCategoryObject } from './return-category-object.js';
+import { categoryScopes } from '../prisma/scopes.js';
 import { generateSlug } from '../utils/generate-slug.js';
+import { CategoryDto } from './dto/category.dto.js';
 
 @Injectable()
 export class CategoryService {
   constructor(private prisma: PrismaService) {}
 
   async getAll() {
-    return this.prisma.category.findMany({
-      select: returnCategoryObject,
-    });
+    return this.prisma.category.findMany();
   }
 
   async getById(id: string) {
-    const category = await this.prisma.category.findUnique({
-      where: { id },
-      select: returnCategoryObject,
-    });
-
-    if (!category) {
-      throw new NotFoundException(CATEGORY_ERRORS.NOT_FOUND);
-    }
-    return category;
+    return this.findOne(categoryScopes.byId(id));
   }
 
-  async bySlug(slug: string) {
-    const category = await this.prisma.category.findUnique({
-      where: { slug },
-      select: returnCategoryObject,
-    });
-
-    if (!category) {
-      throw new NotFoundException(CATEGORY_ERRORS.NOT_FOUND);
-    }
-    return category;
+  async getBySlug(slug: string) {
+    return this.findOne(categoryScopes.bySlug(slug));
   }
 
   async create(dto: CategoryDto) {
     return this.prisma.category.create({
-      data: {
-        name: dto.name,
-        slug: generateSlug(dto.name),
-        image: dto.image,
-      },
+      data: this.toCategoryData(dto),
     });
   }
 
@@ -53,20 +32,28 @@ export class CategoryService {
     await this.getById(id);
 
     return this.prisma.category.update({
-      where: { id },
-      data: {
-        name: dto.name,
-        slug: generateSlug(dto.name),
-        image: dto.image,
-      },
+      ...categoryScopes.byId(id),
+      data: this.toCategoryData(dto),
     });
   }
 
   async delete(id: string) {
     await this.getById(id);
 
-    return this.prisma.category.delete({
-      where: { id },
-    });
+    return this.prisma.category.delete(categoryScopes.byId(id));
+  }
+
+  private async findOne(scope: { where: Prisma.CategoryWhereUniqueInput }) {
+    const category = await this.prisma.category.findUnique(scope);
+
+    if (!category) {
+      throw new NotFoundException(CATEGORY_ERRORS.NOT_FOUND);
+    }
+
+    return category;
+  }
+
+  private toCategoryData({ name, image }: CategoryDto) {
+    return { name, slug: generateSlug(name), image };
   }
 }

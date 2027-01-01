@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsArray, IsNumber, IsString } from 'class-validator';
+import type { OrderWithItems } from '../../prisma/scopes.js';
 import { ProductResponse } from '../../product/dto/product.dto.js';
 
 export class OrderItemDto {
@@ -26,26 +27,21 @@ export class OrderItemResponse {
   @ApiProperty()
   id: string;
 
-  @ApiProperty()
-  createdAt: Date;
-
-  @ApiProperty()
-  updatedAt: Date;
-
   @ApiProperty({ example: 2 })
   quantity: number;
 
   @ApiProperty({ example: 5, description: 'Price of one item in USD' })
   price: number;
 
-  @ApiProperty({ type: String, nullable: true })
-  orderId: string | null;
-
-  @ApiProperty({ type: String, nullable: true })
-  productId: string | null;
-
   @ApiProperty({ type: ProductResponse, nullable: true })
   product: ProductResponse | null;
+
+  constructor(item: OrderWithItems['items'][number]) {
+    this.id = item.id;
+    this.quantity = item.quantity;
+    this.price = item.price;
+    this.product = item.product ? new ProductResponse(item.product) : null;
+  }
 }
 
 export class OrderResponse {
@@ -55,9 +51,6 @@ export class OrderResponse {
   @ApiProperty()
   createdAt: Date;
 
-  @ApiProperty()
-  updatedAt: Date;
-
   @ApiProperty({ example: 10, description: 'Order total in USD' })
   total: number;
 
@@ -66,6 +59,14 @@ export class OrderResponse {
 
   @ApiProperty({ type: [OrderItemResponse] })
   items: OrderItemResponse[];
+
+  constructor(order: OrderWithItems) {
+    this.id = order.id;
+    this.createdAt = order.createdAt;
+    this.total = order.total;
+    this.userId = order.userId;
+    this.items = order.items.map((item) => new OrderItemResponse(item));
+  }
 }
 
 export class PlaceOrderResponse {

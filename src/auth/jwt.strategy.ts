@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { userScopes } from '../prisma/scopes.js';
 
 export interface JwtPayload {
   id: string;
@@ -22,6 +23,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate({ id }: JwtPayload) {
-    return this.prisma.user.findUnique({ where: { id } });
+    return this.prisma.user.findUnique({
+      ...userScopes.byId(id),
+      ...userScopes.withoutPassword(),
+    });
   }
 }

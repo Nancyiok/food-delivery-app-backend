@@ -21,7 +21,9 @@ export class UserController {
   @Get('profile')
   @Auth()
   async getProfile(@CurrentUser('id') id: string) {
-    return this.userService.getById(id);
+    const user = await this.userService.getById(id);
+
+    return new UserProfileResponse(user);
   }
 
   @ApiOperation({ summary: 'Add a product to favorites or remove it' })

@@ -6,9 +6,9 @@ import {
   CENTS_IN_DOLLAR,
   MIN_ORDER_TOTAL_USD,
 } from '../constants/order.constants.js';
-import { Prisma } from '../generated/prisma/client.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { includeOrderItems } from '../prisma/return-objects.js';
+import { orderScopes } from '../prisma/scopes.js';
 import { OrderDto, OrderItemDto } from './dto/order.dto.js';
 
 @Injectable()
@@ -29,7 +29,7 @@ export class OrderService {
   }
 
   async getByUserId(userId: string) {
-    return this.findOrders({ userId });
+    return this.findOrders(orderScopes.byUserId(userId));
   }
 
   async placeOrder(dto: OrderDto, userId: string) {
@@ -52,11 +52,11 @@ export class OrderService {
     return { clientSecret };
   }
 
-  private async findOrders(where?: Prisma.OrderWhereInput) {
+  private async findOrders(scope?: { where: Prisma.OrderWhereInput }) {
     return this.prisma.order.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      include: includeOrderItems,
+      ...scope,
+      ...orderScopes.newestFirst(),
+      ...orderScopes.withItems(),
     });
   }
 

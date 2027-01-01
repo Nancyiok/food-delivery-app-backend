@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CategoryService } from '../category/category.service.js';
 import { PRODUCT_ERRORS } from '../constants/error-messages.constants.js';
-import { Prisma } from '../generated/prisma/client.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { returnProductObject } from '../prisma/return-objects.js';
+import { productScopes } from '../prisma/scopes.js';
 import { generateSlug } from '../utils/generate-slug.js';
 import { ProductDto } from './dto/product.dto.js';
 
@@ -18,23 +18,23 @@ export class ProductService {
     if (searchTerm) return this.search(searchTerm);
 
     return this.prisma.product.findMany({
-      select: returnProductObject,
-      orderBy: { createdAt: 'desc' },
+      ...productScopes.newestFirst(),
+      ...productScopes.withCategory(),
     });
   }
 
   async getById(id: string) {
-    return this.findOne({ id });
+    return this.findOne(productScopes.byId(id));
   }
 
   async getBySlug(slug: string) {
-    return this.findOne({ slug });
+    return this.findOne(productScopes.bySlug(slug));
   }
 
   async getByCategory(categorySlug: string) {
     const products = await this.prisma.product.findMany({
-      where: { category: { slug: categorySlug } },
-      select: returnProductObject,
+      ...productScopes.byCategorySlug(categorySlug),
+      ...productScopes.withCategory(),
     });
 
     if (!products.length) {
@@ -49,6 +49,7 @@ export class ProductService {
 
     return this.prisma.product.create({
       data: this.toProductData(dto),
+      ...productScopes.withCategory(),
     });
   }
 
@@ -57,37 +58,29 @@ export class ProductService {
     await this.categoryService.getById(dto.categoryId);
 
     return this.prisma.product.update({
-      where: { id },
+      ...productScopes.byId(id),
       data: this.toProductData(dto),
+      ...productScopes.withCategory(),
     });
   }
 
   async delete(id: string) {
     await this.getById(id);
 
-    return this.prisma.product.delete({
-      where: { id },
-    });
+    return this.prisma.product.delete(productScopes.byId(id));
   }
 
   private async search(searchTerm: string) {
-    const filter = {
-      contains: searchTerm,
-      mode: 'insensitive',
-    } satisfies Prisma.StringFilter;
-
     return this.prisma.product.findMany({
-      where: {
-        OR: [{ name: filter }, { description: filter }],
-      },
-      select: returnProductObject,
+      ...productScopes.bySearchTerm(searchTerm),
+      ...productScopes.withCategory(),
     });
   }
 
-  private async findOne(where: Prisma.ProductWhereUniqueInput) {
+  private async findOne(scope: { where: Prisma.ProductWhereUniqueInput }) {
     const product = await this.prisma.product.findUnique({
-      where,
-      select: returnProductObject,
+      ...scope,
+      ...productScopes.withCategory(),
     });
 
     if (!product) {

@@ -20,11 +20,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CATEGORY_ERRORS } from '../constants/error-messages.constants.js';
-import {
-  CategoryDto,
-  CategoryResponse,
-  SavedCategoryResponse,
-} from './dto/category.dto.js';
+import { CategoryDto, CategoryResponse } from './dto/category.dto.js';
 
 @ApiTags('Category')
 @Controller('category')
@@ -35,7 +31,9 @@ export class CategoryController {
   @ApiOkResponse({ type: [CategoryResponse] })
   @Get()
   async getAll() {
-    return this.categoryService.getAll();
+    const categories = await this.categoryService.getAll();
+
+    return categories.map((category) => new CategoryResponse(category));
   }
 
   @ApiOperation({ summary: 'Get a category by id' })
@@ -43,7 +41,9 @@ export class CategoryController {
   @ApiNotFoundResponse({ description: CATEGORY_ERRORS.NOT_FOUND })
   @Get('by-id/:id')
   async getById(@Param('id') id: string) {
-    return this.categoryService.getById(id);
+    const category = await this.categoryService.getById(id);
+
+    return new CategoryResponse(category);
   }
 
   @ApiOperation({ summary: 'Get a category by slug' })
@@ -51,28 +51,34 @@ export class CategoryController {
   @ApiNotFoundResponse({ description: CATEGORY_ERRORS.NOT_FOUND })
   @Get('by-slug/:slug')
   async getBySlug(@Param('slug') slug: string) {
-    return this.categoryService.getBySlug(slug);
+    const category = await this.categoryService.getBySlug(slug);
+
+    return new CategoryResponse(category);
   }
 
   @ApiOperation({ summary: 'Create a category' })
-  @ApiOkResponse({ type: SavedCategoryResponse })
+  @ApiOkResponse({ type: CategoryResponse })
   @ApiBadRequestResponse({ description: 'Validation failed' })
   @Auth()
   @HttpCode(HttpStatus.OK)
   @Post()
   async create(@Body() dto: CategoryDto) {
-    return this.categoryService.create(dto);
+    const category = await this.categoryService.create(dto);
+
+    return new CategoryResponse(category);
   }
 
   @ApiOperation({ summary: 'Update a category' })
-  @ApiOkResponse({ type: SavedCategoryResponse })
+  @ApiOkResponse({ type: CategoryResponse })
   @ApiBadRequestResponse({ description: 'Validation failed' })
   @ApiNotFoundResponse({ description: CATEGORY_ERRORS.NOT_FOUND })
   @Auth()
   @HttpCode(HttpStatus.OK)
   @Put(':id')
   async update(@Param('id') id: string, @Body() dto: CategoryDto) {
-    return this.categoryService.update(id, dto);
+    const category = await this.categoryService.update(id, dto);
+
+    return new CategoryResponse(category);
   }
 
   @ApiOperation({ summary: 'Delete a category' })

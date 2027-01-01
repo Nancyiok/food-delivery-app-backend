@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { USER_ERRORS } from '../constants/error-messages.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { returnUserObject } from '../prisma/return-objects.js';
+import { userScopes } from '../prisma/scopes.js';
 
 @Injectable()
 export class UserService {
@@ -9,8 +9,9 @@ export class UserService {
 
   async getById(id: string) {
     const user = await this.prisma.user.findUnique({
-      where: { id },
-      select: returnUserObject,
+      ...userScopes.byId(id),
+      ...userScopes.withoutPassword(),
+      ...userScopes.withFavorites(),
     });
 
     if (!user) {
@@ -27,7 +28,7 @@ export class UserService {
     );
 
     await this.prisma.user.update({
-      where: { id: user.id },
+      ...userScopes.byId(user.id),
       data: {
         favorites: {
           [isFavorite ? 'disconnect' : 'connect']: { id: productId },

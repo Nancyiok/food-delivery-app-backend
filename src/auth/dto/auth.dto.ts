@@ -5,6 +5,7 @@ import {
   MIN_PASSWORD_LENGTH,
 } from '../../constants/auth.constants.js';
 import { AUTH_ERRORS } from '../../constants/error-messages.constants.js';
+import type { User } from '../../generated/prisma/client.js';
 
 export class AuthDto {
   @ApiProperty({ example: 'user@example.com' })
@@ -40,6 +41,11 @@ export class AuthUserResponse {
 
   @ApiProperty({ example: 'user@example.com' })
   email: string;
+
+  constructor(user: User) {
+    this.id = user.id;
+    this.email = user.email;
+  }
 }
 
 export class AuthResponse {
@@ -51,4 +57,13 @@ export class AuthResponse {
 
   @ApiProperty()
   refreshToken: string;
+
+  constructor(
+    user: User,
+    tokens: { accessToken: string; refreshToken: string },
+  ) {
+    this.user = new AuthUserResponse(user);
+    this.accessToken = tokens.accessToken;
+    this.refreshToken = tokens.refreshToken;
+  }
 }

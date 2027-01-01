@@ -17,7 +17,8 @@ import {
 } from '../constants/error-messages.constants.js';
 import type { User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { AuthDto, RegisterDto } from './dto/auth.dto.js';
+import { userScopes } from '../prisma/scopes.js';
+import { AuthDto, AuthResponse, RegisterDto } from './dto/auth.dto.js';
 import type { JwtPayload } from './jwt.strategy.js';
 
 @Injectable()
@@ -28,9 +29,9 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const oldUser = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
+    const oldUser = await this.prisma.user.findUnique(
+      userScopes.byEmail(dto.email),
+    );
 
     if (oldUser) {
       throw new BadRequestException(AUTH_ERRORS.USER_ALREADY_EXISTS);
@@ -57,7 +58,7 @@ export class AuthService {
 
   async getNewTokens(refreshToken: string) {
     const { id } = await this.verifyRefreshToken(refreshToken);
-    const user = await this.prisma.user.findUnique({ where: { id } });
+    const user = await this.prisma.user.findUnique(userScopes.byId(id));
 
     if (!user) {
       throw new UnauthorizedException(AUTH_ERRORS.INVALID_REFRESH_TOKEN);
@@ -67,9 +68,9 @@ export class AuthService {
   }
 
   private async validateUser(dto: AuthDto) {
-    const user = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
+    const user = await this.prisma.user.findUnique(
+      userScopes.byEmail(dto.email),
+    );
 
     if (!user) {
       throw new NotFoundException(USER_ERRORS.NOT_FOUND);
@@ -92,11 +93,8 @@ export class AuthService {
     }
   }
 
-  private buildAuthResponse({ id, email }: User) {
-    return {
-      user: { id, email },
-      ...this.issueTokens(id),
-    };
+  private buildAuthResponse(user: User) {
+    return new AuthResponse(user, this.issueTokens(user.id));
   }
 
   private issueTokens(userId: string) {

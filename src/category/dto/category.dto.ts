@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString } from 'class-validator';
+import type { Category } from '../../generated/prisma/client.js';
 
 export class CategoryDto {
   @ApiProperty({ example: 'Burgers' })
@@ -23,12 +24,11 @@ export class CategoryResponse {
 
   @ApiProperty({ example: '/uploads/categories/burger.png' })
   image: string;
-}
 
-export class SavedCategoryResponse extends CategoryResponse {
-  @ApiProperty()
-  createdAt: Date;
-
-  @ApiProperty()
-  updatedAt: Date;
+  constructor(category: Category) {
+    this.id = category.id;
+    this.name = category.name;
+    this.slug = category.slug;
+    this.image = category.image;
+  }
 }

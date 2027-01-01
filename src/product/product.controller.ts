@@ -25,11 +25,7 @@ import {
   CATEGORY_ERRORS,
   PRODUCT_ERRORS,
 } from '../constants/error-messages.constants.js';
-import {
-  ProductDto,
-  ProductResponse,
-  SavedProductResponse,
-} from './dto/product.dto.js';
+import { ProductDto, ProductResponse } from './dto/product.dto.js';
 
 @ApiTags('Product')
 @Controller('product')
@@ -43,7 +39,9 @@ export class ProductController {
   @ApiOkResponse({ type: [ProductResponse] })
   @Get()
   async getAll(@Query('searchTerm') searchTerm?: string) {
-    return this.productService.getAll(searchTerm);
+    const products = await this.productService.getAll(searchTerm);
+
+    return products.map((product) => new ProductResponse(product));
   }
 
   @ApiOperation({ summary: 'Get a product by id' })
@@ -51,7 +49,9 @@ export class ProductController {
   @ApiNotFoundResponse({ description: PRODUCT_ERRORS.NOT_FOUND })
   @Get('by-id/:id')
   async getById(@Param('id') id: string) {
-    return this.productService.getById(id);
+    const product = await this.productService.getById(id);
+
+    return new ProductResponse(product);
   }
 
   @ApiOperation({ summary: 'Get a product by slug' })
@@ -59,7 +59,9 @@ export class ProductController {
   @ApiNotFoundResponse({ description: PRODUCT_ERRORS.NOT_FOUND })
   @Get('by-slug/:slug')
   async getBySlug(@Param('slug') slug: string) {
-    return this.productService.getBySlug(slug);
+    const product = await this.productService.getBySlug(slug);
+
+    return new ProductResponse(product);
   }
 
   @ApiOperation({ summary: 'Get products of a category' })
@@ -67,22 +69,26 @@ export class ProductController {
   @ApiNotFoundResponse({ description: PRODUCT_ERRORS.LIST_NOT_FOUND })
   @Get('by-category/:categorySlug')
   async getByCategory(@Param('categorySlug') categorySlug: string) {
-    return this.productService.getByCategory(categorySlug);
+    const products = await this.productService.getByCategory(categorySlug);
+
+    return products.map((product) => new ProductResponse(product));
   }
 
   @ApiOperation({ summary: 'Create a product' })
-  @ApiOkResponse({ type: SavedProductResponse })
+  @ApiOkResponse({ type: ProductResponse })
   @ApiBadRequestResponse({ description: 'Validation failed' })
   @ApiNotFoundResponse({ description: CATEGORY_ERRORS.NOT_FOUND })
   @Auth()
   @HttpCode(HttpStatus.OK)
   @Post()
   async create(@Body() dto: ProductDto) {
-    return this.productService.create(dto);
+    const product = await this.productService.create(dto);
+
+    return new ProductResponse(product);
   }
 
   @ApiOperation({ summary: 'Update a product' })
-  @ApiOkResponse({ type: SavedProductResponse })
+  @ApiOkResponse({ type: ProductResponse })
   @ApiBadRequestResponse({ description: 'Validation failed' })
   @ApiNotFoundResponse({
     description: `${PRODUCT_ERRORS.NOT_FOUND} or ${CATEGORY_ERRORS.NOT_FOUND}`,
@@ -91,7 +97,9 @@ export class ProductController {
   @HttpCode(HttpStatus.OK)
   @Put(':id')
   async update(@Param('id') id: string, @Body() dto: ProductDto) {
-    return this.productService.update(id, dto);
+    const product = await this.productService.update(id, dto);
+
+    return new ProductResponse(product);
   }
 
   @ApiOperation({ summary: 'Delete a product' })

@@ -1,6 +1,7 @@
-import { ApiProperty, OmitType } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import { IsNumber, IsString } from 'class-validator';
 import { CategoryResponse } from '../../category/dto/category.dto.js';
+import type { ProductWithCategory } from '../../prisma/scopes.js';
 
 export class ProductDto {
   @ApiProperty({ example: 'Latte' })
@@ -48,17 +49,17 @@ export class ProductResponse {
 
   @ApiProperty({ type: CategoryResponse, nullable: true })
   category: CategoryResponse | null;
-}
 
-export class SavedProductResponse extends OmitType(ProductResponse, [
-  'category',
-] as const) {
-  @ApiProperty()
-  updatedAt: Date;
-
-  @ApiProperty({ type: String, nullable: true })
-  categoryId: string | null;
-
-  @ApiProperty({ type: String, nullable: true })
-  userId: string | null;
+  constructor(product: ProductWithCategory) {
+    this.id = product.id;
+    this.name = product.name;
+    this.description = product.description;
+    this.price = product.price;
+    this.createdAt = product.createdAt;
+    this.slug = product.slug;
+    this.image = product.image;
+    this.category = product.category
+      ? new CategoryResponse(product.category)
+      : null;
+  }
 }

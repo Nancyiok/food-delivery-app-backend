@@ -30,16 +30,20 @@ export class OrderController {
   @ApiOkResponse({ type: [OrderResponse] })
   @Get()
   @Auth()
-  getAll() {
-    return this.orderService.getAll();
+  async getAll() {
+    const orders = await this.orderService.getAll();
+
+    return orders.map((order) => new OrderResponse(order));
   }
 
   @ApiOperation({ summary: 'Get orders of the current user' })
   @ApiOkResponse({ type: [OrderResponse] })
   @Get('by-user')
   @Auth()
-  getByUserId(@CurrentUser('id') userId: string) {
-    return this.orderService.getByUserId(userId);
+  async getByUserId(@CurrentUser('id') userId: string) {
+    const orders = await this.orderService.getByUserId(userId);
+
+    return orders.map((order) => new OrderResponse(order));
   }
 
   @ApiOperation({ summary: 'Place an order and create a Stripe payment' })

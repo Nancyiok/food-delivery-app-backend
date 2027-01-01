@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { returnUserObject } from './return-user-object.js';
+import { USER_ERRORS } from '../constants/error-messages.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 @Injectable()
@@ -30,7 +31,7 @@ export class UserService {
       },
     });
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(USER_ERRORS.NOT_FOUND);
     }
 
     return user;
@@ -39,7 +40,7 @@ export class UserService {
   async toggleFavorite(userId: string, productId: string) {
     const user = await this.getById(userId);
 
-    if (!user) throw new NotFoundException('User not found!');
+    if (!user) throw new NotFoundException(USER_ERRORS.NOT_FOUND);
 
     const isExists = user.favorites.some((product) => product.id === productId);
 

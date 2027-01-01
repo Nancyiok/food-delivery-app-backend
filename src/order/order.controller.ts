@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  HttpStatus,
   Post,
 } from '@nestjs/common';
 import { Auth } from '../auth/decorators/auth.decorators.js';
@@ -26,7 +27,7 @@ export class OrderController {
     return this.orderService.getByUserId(userId);
   }
 
-  @HttpCode(200)
+  @HttpCode(HttpStatus.OK)
   @Post()
   @Auth()
   placeOrder(@Body() dto: OrderDto, @CurrentUser('id') userId: string) {

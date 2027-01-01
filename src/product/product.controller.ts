@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Param, Put, Delete, Query } from '@nestjs/common';
 import { ProductService } from './product.service.js';
-import { HttpCode } from '@nestjs/common';
+import { HttpCode, HttpStatus } from '@nestjs/common';
 import { ProductDto } from './dto/product.dto.js';
 import { Auth } from '../auth/decorators/auth.decorators.js';
 
@@ -29,21 +29,21 @@ export class ProductController {
   }
 
   @Auth()
-  @HttpCode(200)
+  @HttpCode(HttpStatus.OK)
   @Post()
   async create(@Body() dto: ProductDto) {
     return this.productService.create(dto);
   }
 
   @Auth()
-  @HttpCode(200)
+  @HttpCode(HttpStatus.OK)
   @Put(':id')
   async update(@Param('id') id: string, @Body() dto: ProductDto) {
     return this.productService.update(id, dto);
   }
 
   @Auth()
-  @HttpCode(204)
+  @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
   async delete(@Param('id') id: string) {
     return this.productService.delete(id);

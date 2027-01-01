@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import Stripe from 'stripe';
+import {
+  CENTS_IN_DOLLAR,
+  MIN_ORDER_TOTAL_USD,
+} from '../constants/order.constants.js';
+import { ORDER_ERRORS } from '../constants/error-messages.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { returnProductObject } from '../product/return-product-object.js';
 import { OrderDto } from './dto/order.dto.js';
@@ -51,8 +56,8 @@ export class OrderService {
       0,
     );
 
-    if (total < 0.5) {
-      throw new BadRequestException('Amount must be at least $0.50 usd');
+    if (total < MIN_ORDER_TOTAL_USD) {
+      throw new BadRequestException(ORDER_ERRORS.TOTAL_TOO_SMALL);
     }
 
     const order = await this.prisma.order.create({
@@ -67,7 +72,7 @@ export class OrderService {
       },
     });
 
-    const totalInCents = Math.round(total * 100);
+    const totalInCents = Math.round(total * CENTS_IN_DOLLAR);
 
     const paymentIntent = await this.stripe.paymentIntents.create({
       amount: totalInCents,

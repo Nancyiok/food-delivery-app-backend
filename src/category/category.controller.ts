@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Param, Put, Delete } from '@nestjs/common';
 import { CategoryService } from './category.service.js';
-import { HttpCode } from '@nestjs/common';
+import { HttpCode, HttpStatus } from '@nestjs/common';
 import { CategoryDto } from './dto/category.dto.js';
 import { Auth } from '../auth/decorators/auth.decorators.js';
 
@@ -24,21 +24,21 @@ export class CategoryController {
   }
 
   @Auth()
-  @HttpCode(200)
+  @HttpCode(HttpStatus.OK)
   @Post()
   async create(@Body() dto: CategoryDto) {
     return this.categoryService.create(dto);
   }
 
   @Auth()
-  @HttpCode(200)
+  @HttpCode(HttpStatus.OK)
   @Put(':id')
   async update(@Param('id') id: string, @Body() dto: CategoryDto) {
     return this.categoryService.update(id, dto);
   }
 
   @Auth()
-  @HttpCode(204)
+  @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
   async delete(@Param('id') id: string) {
     return this.categoryService.delete(id);
